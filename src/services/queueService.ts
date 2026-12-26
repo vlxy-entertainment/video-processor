@@ -55,6 +55,46 @@ export class QueueService {
   }
 
   /**
+   * Adds a directly uploaded video (already stored at a URL) to the queue
+   * @param videoUrl - Public URL of the uploaded video
+   * @param videoName - Optional name for the video
+   * @returns Promise that resolves to the created queue item
+   */
+  async addUploadedVideoToQueue(
+    videoUrl: string,
+    videoName?: string
+  ): Promise<VideoProcessingQueueItem> {
+    try {
+      const nextIndex = await this.getNextIndex();
+
+      const queueItem = {
+        index: nextIndex,
+        status: 'queued' as const,
+        progress: 0,
+        video_name: videoName || null,
+        video_url: videoUrl,
+      };
+
+      const { data, error } = await supabase
+        .from(this.queueTable)
+        .insert([queueItem])
+        .select()
+        .single();
+
+      if (error) {
+        logger.error('Failed to add uploaded video to queue:', error);
+        throw new Error(`Failed to add uploaded video to queue: ${error.message}`);
+      }
+
+      logger.info(`Successfully added uploaded video to queue at index ${nextIndex}`);
+      return VideoProcessingQueueItemSchema.parse(data);
+    } catch (error) {
+      logger.error('Error adding uploaded video to queue:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Gets all items in the queue
    * @returns Promise that resolves to an array of queue items
    * @throws Error if the operation fails

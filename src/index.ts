@@ -2,12 +2,16 @@ import { logger } from '@/utils/logger';
 import { testSupabaseConnection } from '@/config/supabase';
 import { Scheduler } from '@/services/scheduler';
 import { envConfig } from '@/config';
+import { serve } from '@hono/node-server';
+import type { ServerType } from '@hono/node-server';
+import { httpApp } from '@/http';
 
 /**
  * Main application class
  */
 class App {
   private scheduler: Scheduler;
+  private httpServer: ServerType | null = null;
 
   constructor() {
     this.scheduler = new Scheduler(1); // Run every 1 minute
@@ -44,6 +48,19 @@ class App {
       logger.info(`Log level: ${envConfig.LOG_LEVEL}`);
       logger.info(`Log file: ${envConfig.LOG_FILE_PATH}`);
 
+      // Start HTTP server (upload UI + health check)
+      const port = Number(process.env.PORT ?? 8080);
+      this.httpServer = serve(
+        {
+          fetch: httpApp.fetch,
+          port,
+          hostname: '0.0.0.0',
+        },
+        info => {
+          logger.info(`🌐 HTTP server listening on http://0.0.0.0:${info.port}`);
+        }
+      );
+
       // Start the scheduler to poll the video processing queue
       this.scheduler.start();
 
@@ -63,6 +80,14 @@ class App {
 
       // Stop the scheduler
       this.scheduler.stop();
+
+      // Close the HTTP server
+      if (this.httpServer) {
+        await new Promise<void>(resolve => {
+          this.httpServer!.close(() => resolve());
+        });
+        this.httpServer = null;
+      }
 
       logger.info('TikTok Video Uploader stopped successfully');
     } catch (error) {

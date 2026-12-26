@@ -177,6 +177,7 @@ export type Database = {
           video_description: string | null;
           video_name: string | null;
           video_network: string | null;
+          video_url: string | null;
         };
         Insert: {
           actresses?: string | null;
@@ -193,6 +194,7 @@ export type Database = {
           video_description?: string | null;
           video_name?: string | null;
           video_network?: string | null;
+          video_url?: string | null;
         };
         Update: {
           actresses?: string | null;
@@ -209,6 +211,7 @@ export type Database = {
           video_description?: string | null;
           video_name?: string | null;
           video_network?: string | null;
+          video_url?: string | null;
         };
         Relationships: [];
       };

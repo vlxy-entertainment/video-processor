@@ -1,0 +1,13 @@
+node_modules
+dist
+.git
+.gitignore
+logs
+*.log
+.env
+.env.*
+docs
+test
+.claude
+.vscode
+.idea

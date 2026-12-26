@@ -97,6 +97,7 @@ export const VideoProcessingQueueItemSchema = z.object({
   actresses: z.string().nullable().optional(),
   thumbnail_url: z.string().nullable().optional(),
   video_network: z.string().nullable().optional(),
+  video_url: z.string().nullable().optional(),
   created_at: z.string().optional(),
   updated_at: z.string().optional(),
 });

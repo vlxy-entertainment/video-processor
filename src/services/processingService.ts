@@ -61,21 +61,32 @@ export class ProcessingService {
       const outputDir = this.getOutputDir(queueItem.id!);
 
       try {
-        // Step 2: Get download URL from TorBox
-        if (!queueItem.torrent_id || !queueItem.file_id) {
-          throw new Error('torrent_id and file_id are required to process video');
-        }
+        // Step 2: Resolve the video source URL
+        let videoUrl: string;
 
-        logger.info(
-          `Fetching download URL from TorBox for torrent_id: ${queueItem.torrent_id}, file_id: ${queueItem.file_id}`
-        );
-        const torboxStartTime = Date.now();
-        const videoUrl = await this.torboxService.requestDownloadUrl(
-          queueItem.torrent_id,
-          queueItem.file_id
-        );
-        timingBreakdown['torbox_url_fetch'] = Date.now() - torboxStartTime;
-        logger.info(`Successfully retrieved download URL from TorBox: ${videoUrl}`);
+        if (queueItem.video_url) {
+          // Directly uploaded video (e.g. stored in Supabase Storage)
+          logger.info(`Using uploaded video URL: ${queueItem.video_url}`);
+          videoUrl = queueItem.video_url;
+        } else {
+          // Fall back to TorBox download URL
+          if (!queueItem.torrent_id || !queueItem.file_id) {
+            throw new Error(
+              'Either video_url or torrent_id and file_id are required to process video'
+            );
+          }
+
+          logger.info(
+            `Fetching download URL from TorBox for torrent_id: ${queueItem.torrent_id}, file_id: ${queueItem.file_id}`
+          );
+          const torboxStartTime = Date.now();
+          videoUrl = await this.torboxService.requestDownloadUrl(
+            queueItem.torrent_id,
+            queueItem.file_id
+          );
+          timingBreakdown['torbox_url_fetch'] = Date.now() - torboxStartTime;
+          logger.info(`Successfully retrieved download URL from TorBox: ${videoUrl}`);
+        }
 
         // Step 3: Process the video with the URL from TorBox
         const videoProcessingStartTime = Date.now();
